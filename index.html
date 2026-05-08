@@ -9,60 +9,74 @@
 <body>
     <div class="container">
         <header>
-            <h1>⚽ SIMULADOR DE FÚTBOL ⚽</h1>
+            <h1>SIMULADOR DE FÚTBOL</h1>
+            <p>Sistema profesional de simulación de partidos</p>
         </header>
 
-        <!-- Panel de selección de equipos -->
-        <div class="selection-panel">
-            <div class="team-select">
-                <h3>Local</h3>
-                <select id="localTeamSelect"></select>
-                <div class="score" id="localScore">0</div>
+        <div class="main-content">
+            <!-- Panel de Selección de Equipos -->
+            <div class="selection-panel">
+                <h2>🎮 SELECCIÓN DE EQUIPOS</h2>
+                
+                <div class="team-selectors">
+                    <div class="team-selector">
+                        <label>EQUIPO LOCAL</label>
+                        <select id="localTeam" class="team-select"></select>
+                    </div>
+                    
+                    <div class="vs-indicator">
+                        <span>VS</span>
+                        <div class="match-info">
+                            <span>⚡</span>
+                        </div>
+                    </div>
+                    
+                    <div class="team-selector">
+                        <label>EQUIPO VISITANTE</label>
+                        <select id="visitorTeam" class="team-select"></select>
+                    </div>
+                </div>
+
+                <div class="team-management">
+                    <div class="add-team">
+                        <input type="text" id="newTeamName" placeholder="Nombre del nuevo equipo" maxlength="30">
+                        <button id="addTeamBtn" class="btn-add">➕ Añadir Equipo</button>
+                    </div>
+                    <div class="match-controls">
+                        <button id="startMatchBtn" class="btn-start">INICIAR PARTIDO</button>
+                        <button id="resetMatchBtn" class="btn-reset">REINICIAR</button>
+                    </div>
+                </div>
             </div>
-            <div class="vs">VS</div>
-            <div class="team-select">
-                <h3>Visitante</h3>
-                <select id="visitorTeamSelect"></select>
-                <div class="score" id="visitorScore">0</div>
-            </div>
-        </div>
 
-        <!-- Panel para agregar nuevos equipos -->
-        <div class="add-team-panel">
-            <input type="text" id="newTeamName" placeholder="Nombre del nuevo equipo" maxlength="30">
-            <button id="addTeamBtn" class="btn-add">➕ Agregar Equipo</button>
-        </div>
+            <!-- Panel del Partido -->
+            <div class="match-panel" id="matchPanel" style="display: none;">
+                <div class="scoreboard">
+                    <div class="team-score">
+                        <div class="team-name" id="localTeamName">BOCA JUNIORS</div>
+                        <div class="score" id="localScore">0</div>
+                    </div>
+                    <div class="match-time">
+                        <div class="time-display" id="matchTime">0:00</div>
+                        <div class="half-info" id="halfInfo">Primer Tiempo</div>
+                    </div>
+                    <div class="team-score">
+                        <div class="score" id="visitorScore">0</div>
+                        <div class="team-name" id="visitorTeamName">RIVER PLATE</div>
+                    </div>
+                </div>
 
-        <!-- Control del partido -->
-        <div class="controls">
-            <button id="startMatchBtn" class="btn-start">🎮 Iniciar Partido</button>
-            <button id="resetMatchBtn" class="btn-reset">🔄 Reiniciar</button>
-        </div>
+                <div class="action-log">
+                    <h3> CRÓNICA DEL PARTIDO</h3>
+                    <div class="log-container" id="logContainer">
+                        <div class="log-message system">El partido está por comenzar...</div>
+                    </div>
+                </div>
 
-        <!-- Panel de acción rápida (para simular jugadas manualmente) -->
-        <div class="action-panel">
-            <button id="simulateActionBtn" class="btn-action">⚡ Simular Acción</button>
-            <span id="attackingInfo">⚽ ¿Quién ataca?</span>
-            <div class="attack-buttons">
-                <button id="localAttackBtn" class="attack-btn local-btn">🏠 Local Ataca</button>
-                <button id="visitorAttackBtn" class="attack-btn visitor-btn">✈️ Visitante Ataca</button>
-            </div>
-        </div>
-
-        <!-- Historial de acciones del partido -->
-        <div class="match-log">
-            <h3>📋 Historial del Partido</h3>
-            <div id="logContainer" class="log-container">
-                <div class="log-message">Selecciona los equipos y presiona "Iniciar Partido"</div>
-            </div>
-        </div>
-
-        <!-- Estadísticas -->
-        <div class="stats">
-            <div class="stat-card">
-                <h4>Estadísticas</h4>
-                <p>⚽ Goles Totales: <span id="totalGoals">0</span></p>
-                <p>🎯 Acciones Realizadas: <span id="totalActions">0</span></p>
+                <div class="match-actions">
+                    <button id="simulateActionBtn" class="btn-action"> SIMULAR ACCIÓN</button>
+                    <button id="endMatchBtn" class="btn-action"> FINALIZAR PARTIDO</button>
+                </div>
             </div>
         </div>
     </div>
