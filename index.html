@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulador de Fútbol</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Simulador de Fútbol - Match Simulator Pro</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>SIMULADOR DE FÚTBOL</h1>
+            <h1>⚽ SIMULADOR DE FÚTBOL PRO ⚽</h1>
             <p>Sistema profesional de simulación de partidos</p>
         </header>
 
@@ -20,7 +20,7 @@
                 
                 <div class="team-selectors">
                     <div class="team-selector">
-                        <label>EQUIPO LOCAL</label>
+                        <label>🏆 EQUIPO LOCAL</label>
                         <select id="localTeam" class="team-select"></select>
                     </div>
                     
@@ -32,7 +32,7 @@
                     </div>
                     
                     <div class="team-selector">
-                        <label>EQUIPO VISITANTE</label>
+                        <label>🏆 EQUIPO VISITANTE</label>
                         <select id="visitorTeam" class="team-select"></select>
                     </div>
                 </div>
@@ -43,8 +43,8 @@
                         <button id="addTeamBtn" class="btn-add">➕ Añadir Equipo</button>
                     </div>
                     <div class="match-controls">
-                        <button id="startMatchBtn" class="btn-start">INICIAR PARTIDO</button>
-                        <button id="resetMatchBtn" class="btn-reset">REINICIAR</button>
+                        <button id="startMatchBtn" class="btn-start">🎮 INICIAR PARTIDO</button>
+                        <button id="resetMatchBtn" class="btn-reset">🔄 REINICIAR</button>
                     </div>
                 </div>
             </div>
@@ -66,16 +66,37 @@
                     </div>
                 </div>
 
+                <!-- Panel de Penales -->
+                <div class="penalty-panel" id="penaltyPanel" style="display: none;">
+                    <div class="penalty-info">
+                        <h3>🎯 DEFINICIÓN POR PENALES</h3>
+                        <div class="penalty-scoreboard">
+                            <div class="penalty-scores">
+                                <span class="penalty-local">⚽</span>
+                                <span class="penalty-score" id="penaltyScore">0 - 0</span>
+                                <span class="penalty-visitor">⚽</span>
+                            </div>
+                            <div class="penalty-round">
+                                Ronda: <span id="penaltyRound">0 / 5</span>
+                            </div>
+                        </div>
+                        <div class="penalty-actions">
+                            <button id="goToPenaltiesBtn" class="btn-penalty">🎯 IR A PENALES</button>
+                            <button id="simulateOnlyPenaltiesBtn" class="btn-penalty-only">⚡ SIMULAR SOLO PENALES</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="action-log">
-                    <h3> CRÓNICA DEL PARTIDO</h3>
+                    <h3>📊 CRÓNICA DEL PARTIDO</h3>
                     <div class="log-container" id="logContainer">
-                        <div class="log-message system">El partido está por comenzar...</div>
+                        <div class="log-message system">⚽ El partido está por comenzar...</div>
                     </div>
                 </div>
 
                 <div class="match-actions">
-                    <button id="simulateActionBtn" class="btn-action"> SIMULAR ACCIÓN</button>
-                    <button id="endMatchBtn" class="btn-action"> FINALIZAR PARTIDO</button>
+                    <button id="simulateActionBtn" class="btn-action">🎲 SIMULAR ACCIÓN</button>
+                    <button id="endMatchBtn" class="btn-action">🏁 FINALIZAR PARTIDO</button>
                 </div>
             </div>
         </div>

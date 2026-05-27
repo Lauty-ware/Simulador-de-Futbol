@@ -19,6 +19,7 @@ class MatchSimulator {
         
         this.currentMatch = null;
         this.matchActive = false;
+        this.penaltyShootout = null;
         this.loadTeamsFromStorage();
         this.init();
     }
@@ -63,7 +64,6 @@ class MatchSimulator {
             visitorSelect.appendChild(option2);
         });
         
-        // Seleccionar valores predeterminados si existen
         if (this.teams.length > 0) {
             localSelect.value = this.teams[0];
             visitorSelect.value = this.teams.length > 1 ? this.teams[1] : this.teams[0];
@@ -90,19 +90,14 @@ class MatchSimulator {
     }
     
     getRandomAction() {
-        // Penal errado tiene menos probabilidad
-        // Ajustamos pesos para hacer más realista
         const weightedActions = [];
         
         this.actions.forEach(action => {
             let weight = action.baseWeight;
             
-            // Reducir probabilidad de penal (solo para que sea más raro)
             if (action.name === "Penal") {
-                weight = 8; // Muy baja probabilidad
+                weight = 8;
             }
-            // Penal y gol fue combinado en el evento penal
-            // Gol normal tiene probabilidad media
             
             for (let i = 0; i < weight; i++) {
                 weightedActions.push(action);
@@ -111,9 +106,8 @@ class MatchSimulator {
         
         const selectedAction = weightedActions[Math.floor(Math.random() * weightedActions.length)];
         
-        // Procesar penal
         if (selectedAction.name === "Penal") {
-            const golProbabilidad = Math.random() < 0.75; // 75% de convertir penal
+            const golProbabilidad = Math.random() < 0.75;
             if (golProbabilidad) {
                 return { 
                     name: "Penal y Gol", 
@@ -146,13 +140,22 @@ class MatchSimulator {
             minute: 0,
             half: 1,
             actions: [],
-            isFinished: false
+            isFinished: false,
+            isPenaltyShootout: false,
+            overtime: false
         };
         
         this.matchActive = true;
+        this.hidePenaltyPanel();
         this.updateMatchUI();
         this.addLogMessage(`🏁 ¡COMIENZA EL PARTIDO! ${localTeam} vs ${visitorTeam}`, 'system');
         this.addLogMessage(`⚽ ¡Que comience la acción!`, 'system');
+        
+        // Habilitar botones
+        const simulateBtn = document.getElementById('simulateActionBtn');
+        const endMatchBtn = document.getElementById('endMatchBtn');
+        if (simulateBtn) simulateBtn.disabled = false;
+        if (endMatchBtn) endMatchBtn.disabled = false;
         
         return true;
     }
@@ -163,11 +166,14 @@ class MatchSimulator {
             return;
         }
         
-        // Incrementar minuto (entre 1-5 minutos por acción)
+        if (this.currentMatch.isPenaltyShootout) {
+            this.simulatePenalty();
+            return;
+        }
+        
         const minuteIncrement = Math.floor(Math.random() * 5) + 1;
         this.currentMatch.minute += minuteIncrement;
         
-        // Control de tiempos
         if (this.currentMatch.minute >= 45 && this.currentMatch.half === 1) {
             this.currentMatch.half = 2;
             this.currentMatch.minute = 45;
@@ -181,12 +187,9 @@ class MatchSimulator {
             return;
         }
         
-        // Obtener acción aleatoria
         const action = this.getRandomAction();
         let actionText = '';
         let scoringTeam = null;
-        
-        // Determinar qué equipo ataca
         const attackingTeam = Math.random() < 0.5 ? 'local' : 'visitor';
         
         if (action.isGoal) {
@@ -214,7 +217,6 @@ class MatchSimulator {
         this.addLogMessage(actionText, action.type);
         this.updateMatchUI();
         
-        // Verificar si el partido llegó al final
         if (this.currentMatch.minute >= 90 && this.currentMatch.half === 2) {
             this.endMatch();
         }
@@ -223,6 +225,162 @@ class MatchSimulator {
     endMatch() {
         if (!this.currentMatch || this.currentMatch.isFinished) return;
         
+        const isDraw = this.currentMatch.localScore === this.currentMatch.visitorScore;
+        
+        if (isDraw && !this.currentMatch.isPenaltyShootout) {
+            this.addLogMessage(`🤝 ¡EMPATE! ${this.currentMatch.localScore} - ${this.currentMatch.visitorScore}`, 'system');
+            this.addLogMessage(`⚽ Se requiere definición por penales`, 'system');
+            this.showPenaltyPanel();
+            return;
+        }
+        
+        this.finishMatch();
+    }
+    
+    showPenaltyPanel() {
+        const penaltyPanel = document.getElementById('penaltyPanel');
+        const penaltyBtn = document.getElementById('goToPenaltiesBtn');
+        const simulateOnlyPenaltiesBtn = document.getElementById('simulateOnlyPenaltiesBtn');
+        
+        if (penaltyPanel) penaltyPanel.style.display = 'block';
+        if (penaltyBtn) penaltyBtn.disabled = false;
+        if (simulateOnlyPenaltiesBtn) simulateOnlyPenaltiesBtn.disabled = false;
+        
+        // Deshabilitar botones de simulación normal
+        const simulateBtn = document.getElementById('simulateActionBtn');
+        const endMatchBtn = document.getElementById('endMatchBtn');
+        if (simulateBtn) simulateBtn.disabled = true;
+        if (endMatchBtn) endMatchBtn.disabled = true;
+        
+        this.addLogMessage(`🎯 Se activó la instancia de penales. ¡Presiona "Ir a Penales" para comenzar!`, 'system');
+    }
+    
+    hidePenaltyPanel() {
+        const penaltyPanel = document.getElementById('penaltyPanel');
+        if (penaltyPanel) penaltyPanel.style.display = 'none';
+    }
+    
+    startPenaltyShootout() {
+        if (!this.currentMatch) return;
+        
+        this.currentMatch.isPenaltyShootout = true;
+        this.currentMatch.penaltyShootout = {
+            localScore: 0,
+            visitorScore: 0,
+            round: 0,
+            totalRounds: 5,
+            isFinished: false,
+            penalties: []
+        };
+        
+        this.hidePenaltyPanel();
+        this.addLogMessage(`🎯 ¡COMIENZA LA DEFINICIÓN POR PENALES!`, 'system');
+        this.addLogMessage(`📋 Serán 5 rondas. Si persiste el empate, se definirá en muerte súbita`, 'system');
+        
+        // Habilitar simulación para penales
+        const simulateBtn = document.getElementById('simulateActionBtn');
+        if (simulateBtn) {
+            simulateBtn.disabled = false;
+            simulateBtn.textContent = '🎯 SIMULAR PENAL';
+        }
+        
+        this.updatePenaltyUI();
+    }
+    
+    simulatePenalty() {
+        if (!this.currentMatch || !this.currentMatch.penaltyShootout) return;
+        
+        const ps = this.currentMatch.penaltyShootout;
+        
+        if (ps.isFinished) {
+            this.addLogMessage(`🏆 La definición por penales ya finalizó`, 'system');
+            return;
+        }
+        
+        // Determinar qué equipo patea (local primero)
+        const isLocalTurn = ps.round % 2 === 0;
+        const currentTeam = isLocalTurn ? this.currentMatch.localTeam : this.currentMatch.visitorTeam;
+        
+        // Probabilidad de gol: 75%
+        const isGoal = Math.random() < 0.75;
+        
+        if (isGoal) {
+            if (isLocalTurn) {
+                ps.localScore++;
+            } else {
+                ps.visitorScore++;
+            }
+            this.addLogMessage(`🎯 ¡GOOOOOOL! ${currentTeam} anota el penal`, 'penalty-goal');
+        } else {
+            this.addLogMessage(`❌ ${currentTeam} falla el penal!`, 'penalty-miss');
+        }
+        
+        ps.penalties.push({
+            round: Math.floor(ps.round / 2) + 1,
+            team: currentTeam,
+            goal: isGoal
+        });
+        
+        ps.round++;
+        
+        this.updatePenaltyUI();
+        
+        // Verificar si terminaron las 5 rondas
+        if (ps.round >= 10) { // 5 rondas = 10 penales (5 cada uno)
+            if (ps.localScore !== ps.visitorScore) {
+                this.finishPenaltyShootout();
+            } else {
+                // Muerte súbita
+                this.addLogMessage(`⚡ ¡EMPATE EN PENALES! Continuamos con muerte súbita...`, 'system');
+                ps.totalRounds++;
+            }
+        }
+    }
+    
+    finishPenaltyShootout() {
+        const ps = this.currentMatch.penaltyShootout;
+        ps.isFinished = true;
+        this.currentMatch.isFinished = true;
+        this.matchActive = false;
+        
+        const winner = ps.localScore > ps.visitorScore ? 'local' : 'visitor';
+        const winnerName = winner === 'local' ? this.currentMatch.localTeam : this.currentMatch.visitorTeam;
+        const loserName = winner === 'local' ? this.currentMatch.visitorTeam : this.currentMatch.localTeam;
+        
+        this.addLogMessage(`🏆 ¡DEFINICIÓN POR PENALES FINALIZADA!`, 'system');
+        this.addLogMessage(`📊 Marcador final: ${this.currentMatch.localTeam} ${ps.localScore} - ${ps.visitorScore} ${this.currentMatch.visitorTeam}`, 'system');
+        this.addLogMessage(`🏆 ¡${winnerName} GANA POR PENALES!`, 'system');
+        
+        // Deshabilitar botones
+        const simulateBtn = document.getElementById('simulateActionBtn');
+        const endMatchBtn = document.getElementById('endMatchBtn');
+        if (simulateBtn) simulateBtn.disabled = true;
+        if (endMatchBtn) endMatchBtn.disabled = true;
+        
+        this.updatePenaltyUI(true);
+    }
+    
+    updatePenaltyUI(finished = false) {
+        const ps = this.currentMatch?.penaltyShootout;
+        if (!ps) return;
+        
+        const penaltyScoreElement = document.getElementById('penaltyScore');
+        if (penaltyScoreElement) {
+            penaltyScoreElement.textContent = `${ps.localScore} - ${ps.visitorScore}`;
+        }
+        
+        const penaltyRoundElement = document.getElementById('penaltyRound');
+        if (penaltyRoundElement) {
+            if (finished) {
+                penaltyRoundElement.textContent = 'FINALIZADO';
+            } else {
+                const currentRound = Math.floor(ps.round / 2) + 1;
+                penaltyRoundElement.textContent = `${currentRound} / ${ps.totalRounds}`;
+            }
+        }
+    }
+    
+    finishMatch() {
         this.currentMatch.isFinished = true;
         this.matchActive = false;
         
@@ -248,6 +406,35 @@ class MatchSimulator {
         this.showNotification(endMessage, 'info');
     }
     
+    simulateOnlyPenalties() {
+        // Seleccionar equipos actuales o usar los seleccionados
+        const localSelect = document.getElementById('localTeam');
+        const visitorSelect = document.getElementById('visitorTeam');
+        
+        if (localSelect && visitorSelect) {
+            this.currentMatch = {
+                localTeam: localSelect.value,
+                visitorTeam: visitorSelect.value,
+                localScore: 0,
+                visitorScore: 0,
+                minute: 0,
+                half: 1,
+                actions: [],
+                isFinished: false,
+                isPenaltyShootout: false
+            };
+            
+            this.matchActive = true;
+            this.updateMatchUI();
+            document.getElementById('matchPanel').style.display = 'block';
+            
+            this.addLogMessage(`🎯 MODO SOLO PENALES`, 'system');
+            this.addLogMessage(`🏆 ${this.currentMatch.localTeam} vs ${this.currentMatch.visitorTeam}`, 'system');
+            
+            this.startPenaltyShootout();
+        }
+    }
+    
     getWinner() {
         if (this.currentMatch.localScore > this.currentMatch.visitorScore) return 'local';
         if (this.currentMatch.visitorScore > this.currentMatch.localScore) return 'visitor';
@@ -257,6 +444,7 @@ class MatchSimulator {
     resetMatch() {
         this.currentMatch = null;
         this.matchActive = false;
+        this.penaltyShootout = null;
         
         const matchPanel = document.getElementById('matchPanel');
         if (matchPanel) matchPanel.style.display = 'none';
@@ -264,7 +452,14 @@ class MatchSimulator {
         const startBtn = document.getElementById('startMatchBtn');
         if (startBtn) startBtn.disabled = false;
         
-        // Limpiar logs
+        const simulateBtn = document.getElementById('simulateActionBtn');
+        if (simulateBtn) {
+            simulateBtn.disabled = false;
+            simulateBtn.textContent = '🎲 SIMULAR ACCIÓN';
+        }
+        
+        this.hidePenaltyPanel();
+        
         const logContainer = document.getElementById('logContainer');
         if (logContainer) {
             logContainer.innerHTML = '<div class="log-message system">⚽ Selecciona equipos y comienza un nuevo partido</div>';
@@ -283,10 +478,13 @@ class MatchSimulator {
         
         const minutes = this.currentMatch.minute;
         const displayMinutes = Math.min(minutes, 90);
-        document.getElementById('matchTime').textContent = `${displayMinutes}:${Math.floor(Math.random() * 60)}`;
+        const seconds = Math.floor(Math.random() * 60);
+        document.getElementById('matchTime').textContent = `${displayMinutes}:${seconds.toString().padStart(2, '0')}`;
         
         const halfText = this.currentMatch.half === 1 ? 'Primer Tiempo' : 'Segundo Tiempo';
-        if (this.currentMatch.minute >= 90 && this.currentMatch.half === 2) {
+        if (this.currentMatch.isPenaltyShootout) {
+            document.getElementById('halfInfo').textContent = 'DEFINICIÓN POR PENALES';
+        } else if (this.currentMatch.minute >= 90 && this.currentMatch.half === 2) {
             document.getElementById('halfInfo').textContent = 'Finalizado';
         } else {
             document.getElementById('halfInfo').textContent = halfText;
@@ -302,17 +500,14 @@ class MatchSimulator {
         logEntry.innerHTML = message;
         logContainer.appendChild(logEntry);
         
-        // Auto-scroll al último mensaje
         logContainer.scrollTop = logContainer.scrollHeight;
         
-        // Limitar logs antiguos (mantener últimos 100)
         while (logContainer.children.length > 100) {
             logContainer.removeChild(logContainer.firstChild);
         }
     }
     
     showNotification(message, type) {
-        // Crear notificación temporal
         const notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
         notification.textContent = message;
@@ -343,6 +538,8 @@ class MatchSimulator {
         const resetMatchBtn = document.getElementById('resetMatchBtn');
         const simulateActionBtn = document.getElementById('simulateActionBtn');
         const endMatchBtn = document.getElementById('endMatchBtn');
+        const goToPenaltiesBtn = document.getElementById('goToPenaltiesBtn');
+        const simulateOnlyPenaltiesBtn = document.getElementById('simulateOnlyPenaltiesBtn');
         
         if (addTeamBtn) {
             addTeamBtn.addEventListener('click', () => {
@@ -364,11 +561,6 @@ class MatchSimulator {
                     if (success) {
                         document.getElementById('matchPanel').style.display = 'block';
                         startMatchBtn.disabled = true;
-                        
-                        const finishBtn = document.getElementById('endMatchBtn');
-                        const simulateBtn = document.getElementById('simulateActionBtn');
-                        if (finishBtn) finishBtn.disabled = false;
-                        if (simulateBtn) simulateBtn.disabled = false;
                     }
                 }
             });
@@ -386,7 +578,14 @@ class MatchSimulator {
             endMatchBtn.addEventListener('click', () => this.endMatch());
         }
         
-        // Enter key para añadir equipo
+        if (goToPenaltiesBtn) {
+            goToPenaltiesBtn.addEventListener('click', () => this.startPenaltyShootout());
+        }
+        
+        if (simulateOnlyPenaltiesBtn) {
+            simulateOnlyPenaltiesBtn.addEventListener('click', () => this.simulateOnlyPenalties());
+        }
+        
         const teamInput = document.getElementById('newTeamName');
         if (teamInput) {
             teamInput.addEventListener('keypress', (e) => {
@@ -399,7 +598,7 @@ class MatchSimulator {
     }
 }
 
-// Inicializar el simulador cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', () => {
     new MatchSimulator();
 });
+
